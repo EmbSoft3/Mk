@@ -1,6 +1,6 @@
 /**
 *
-* @copyright Copyright (C) 2023 RENARD Mathieu. All rights reserved.
+* @copyright Copyright (C) 2023-2026 RENARD Mathieu. All rights reserved.
 *
 * This file is part of Mk.
 *
@@ -63,6 +63,26 @@ static void mk_home_main_refresBackgroundManager ( T_mkHomeApplication* p_home )
    return;
 }
 
+static void mk_home_main_resetFocus ( T_mkHomeApplication* p_home )
+{
+   /* Déclaration d'une variable de comptage */
+   uint32_t l_counter;
+
+   /* Style normal sur tous les boutons */
+   for ( l_counter = 0 ; l_counter < K_MK_HOME_MAINVIEW_APPLICATIONLIST_BUTTON_NUMBER ; l_counter++ )
+   {
+      mk_buttonImage_setTextStyle ( &p_home->view.main.applicationList.app [ l_counter ].button,
+                                    &p_home->view.main.applicationList.nameStyle );
+   }
+
+   /* Style "focus" sur le bouton désigné par appIndex */
+   mk_buttonImage_setTextStyle ( &p_home->view.main.applicationList.app [ p_home->view.main.applicationList.appIndex ].button,
+                                 &p_home->view.main.applicationList.focusStyle );
+
+   /* Retour */
+   return;
+}
+
 /**
  * @internal
  * @brief
@@ -84,6 +104,9 @@ static T_mkCode mk_home_main_handleApplicationInputs ( T_mkHomeApplication* p_ho
       /* Réinitialisation des index de la barre applicative */
       p_home->view.main.applicationList.appIndex = 0;
       p_home->view.main.applicationList.shiftIndex = 0;
+
+      /* Resynchronisation des styles*/
+      ( void ) mk_home_main_resetFocus ( p_home );
 
       /* Chargement des ressources */
       ( void ) mk_home_loadRessources ( p_home );

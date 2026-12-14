@@ -598,36 +598,21 @@ static T_mkCode mk_application_handleCloseRequest ( T_mkTask* p_task, T_mkApplic
    /* Sinon */
    else
    {
-      /* Si l'application était l'application courante */
-      if ( g_mkDisplay.application.current == l_application )
+      /* Si l'application n'est pas en cours d'exécution*/
+      if ( l_application->state != K_MK_APPLICATION_STATE_RUNNING )
       {
-         /* L'application principale devient l'application courante */
-         g_mkDisplay.application.current = g_mkDisplay.application.main;
+         /* Actualisation de la variable de retour  */
+         l_result = K_MK_ERROR_PARAM;
       }
 
       /* Sinon */
       else
       {
-         /* Ne rien faire */
-      }
-
-      /* Ajout de l'application dans la liste des applications à supprimer */
-      l_result = mk_application_addDeletedList ( l_application, K_MK_DISPLAY_APPLICATION_ELAPSE_TIMEOUT );
-
-      /* Configuration de l'argument de la fonction de rappel */
-      p_callbackParam->param2 = K_MK_NULL;
-
-      /* Si aucune erreur ne s'est produite */
-      if ( l_result == K_MK_OK )
-      {
-         /* Modification de l'état de la tâche */
-         l_application->state = K_MK_APPLICATION_STATE_INSTALLED;
-
-         /* Si le compteur des applications lancées n'est pas nul */
-         if ( g_mkDisplay.application.numberOfRunningApps != 0 )
+         /* Si l'application était l'application courante */
+         if ( g_mkDisplay.application.current == l_application )
          {
-            /* Actualisation du compteur d'application */
-            g_mkDisplay.application.numberOfRunningApps = ( uint32_t ) ( g_mkDisplay.application.numberOfRunningApps - 1 );
+            /* L'application principale devient l'application courante */
+            g_mkDisplay.application.current = g_mkDisplay.application.main;
          }
 
          /* Sinon */
@@ -636,14 +621,40 @@ static T_mkCode mk_application_handleCloseRequest ( T_mkTask* p_task, T_mkApplic
             /* Ne rien faire */
          }
 
-         /* Emission d'un événement à destination du dispatcher. */
-         l_result = mk_application_post ( l_application, K_MK_EVENT_CLOSE );
-      }
+         /* Ajout de l'application dans la liste des applications à supprimer */
+         l_result = mk_application_addDeletedList ( l_application, K_MK_DISPLAY_APPLICATION_ELAPSE_TIMEOUT );
 
-      /* Sinon */
-      else
-      {
-         /* Ne rien faire */
+         /* Configuration de l'argument de la fonction de rappel */
+         p_callbackParam->param2 = K_MK_NULL;
+
+         /* Si aucune erreur ne s'est produite */
+         if ( l_result == K_MK_OK )
+         {
+            /* Modification de l'état de la tâche */
+            l_application->state = K_MK_APPLICATION_STATE_INSTALLED;
+
+            /* Si le compteur des applications lancées n'est pas nul */
+            if ( g_mkDisplay.application.numberOfRunningApps != 0 )
+            {
+               /* Actualisation du compteur d'application */
+               g_mkDisplay.application.numberOfRunningApps = ( uint32_t ) ( g_mkDisplay.application.numberOfRunningApps - 1 );
+            }
+
+            /* Sinon */
+            else
+            {
+               /* Ne rien faire */
+            }
+
+            /* Emission d'un événement à destination du dispatcher. */
+            l_result = mk_application_post ( l_application, K_MK_EVENT_CLOSE );
+         }
+
+         /* Sinon */
+         else
+         {
+            /* Ne rien faire */
+         }
       }
    }
 
