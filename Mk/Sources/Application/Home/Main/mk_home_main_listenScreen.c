@@ -1,6 +1,6 @@
 /**
 *
-* @copyright Copyright (C) 2023 RENARD Mathieu. All rights reserved.
+* @copyright Copyright (C) 2023-2026 RENARD Mathieu. All rights reserved.
 *
 * This file is part of Mk.
 *
@@ -46,7 +46,7 @@ static void mk_home_main_shiftWindowRight ( T_mkHomeApplication* p_home )
 {
    /* Si l'index peut être actualisé */
    /* On retranche la valeur 1 car on ne prend pas en compte l'application principale. */
-   if ( ( p_home->view.main.applicationList.shiftIndex + K_MK_HOME_MANAGERVIEW_APPLICATIONLIST_BUTTON_NUMBER ) < ( mk_application_getNumberOfInstalledApps ( ) - 1 ) )
+   if ( ( p_home->view.main.applicationList.shiftIndex + K_MK_HOME_MAINVIEW_APPLICATIONLIST_BUTTON_NUMBER ) < ( mk_application_getNumberOfInstalledApps ( ) - 1 ) )
    {
       /* Mise à jour de l'index de décalage */
       p_home->view.main.applicationList.shiftIndex = ( uint32_t ) ( p_home->view.main.applicationList.shiftIndex + 1 );
@@ -162,7 +162,7 @@ static T_mkCode mk_home_main_handleKeyboardInputs ( T_mkHomeApplication* p_home,
       if ( p_ctrlId == K_MK_KEYBOARD_RIGHTARROW )
       {
          /* Si un décalage du focus doit être effectué */
-         if ( p_home->view.main.applicationList.appIndex == ( K_MK_HOME_MANAGERVIEW_APPLICATIONLIST_BUTTON_NUMBER - 1 ) )
+         if ( p_home->view.main.applicationList.appIndex == ( K_MK_HOME_MAINVIEW_APPLICATIONLIST_BUTTON_NUMBER - 1 ) )
          {
             /* Décalage de la fenêtre d'un pas vers la droite */
             mk_home_main_shiftWindowRight ( p_home );
