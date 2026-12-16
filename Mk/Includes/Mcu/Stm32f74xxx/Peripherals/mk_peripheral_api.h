@@ -43,6 +43,7 @@
 
 #include "mk_types.h"
 #include "mk_binary.h"
+#include "mk_peripheral.h"
 #include "mk_peripheral_constants.h"
 #include "mk_peripheral_clock_constants.h"
 #include "mk_peripheral_clock_info.h"
