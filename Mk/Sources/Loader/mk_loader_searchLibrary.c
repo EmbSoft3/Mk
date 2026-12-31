@@ -1,6 +1,6 @@
 /**
 *
-* @copyright Copyright (C) 2024 RENARD Mathieu. All rights reserved.
+* @copyright Copyright (C) 2024-2026 RENARD Mathieu. All rights reserved.
 *
 * This file is part of Mk.
 *
@@ -51,11 +51,14 @@ T_mkCode mk_loader_searchLibrary ( T_mkExternalLibrariesList* p_list, T_mkExtern
    uint32_t l_ret = 0;
 
    /* Déclaration d'un pointeur de bibliothèques */
-   T_mkExternalLibraryItem* l_item = p_list->first;
+   T_mkExternalLibraryItem* l_item = K_MK_NULL;
 
    /* Si les paramètres sont valides */
    if ( ( p_list != K_MK_NULL ) && ( p_item != K_MK_NULL ) )
    {
+      /* Récupération de l'adresse de la première bibliothèque */
+      l_item = p_list->first;
+      
       /* Tant que la liste n'a pas été entièrement parcourue */
       while ( ( l_item != K_MK_NULL ) && ( l_result == K_MK_ERROR_NOT_AVAILABLE ) )
       {

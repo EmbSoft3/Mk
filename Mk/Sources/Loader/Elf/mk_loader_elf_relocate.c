@@ -1,6 +1,6 @@
 /**
 *
-* @copyright Copyright (C) 2024 RENARD Mathieu. All rights reserved.
+* @copyright Copyright (C) 2024-2026 RENARD Mathieu. All rights reserved.
 *
 * This file is part of Mk.
 *
@@ -42,11 +42,22 @@
  * @endinternal
  */
 
-static void mk_loader_elf_relocateRelative ( T_mkELF32RelAEntry* p_relEntry, T_mkAddr p_offsetAddr )
+static void mk_loader_elf_relocateRelative ( T_mkELF32RelAEntry* p_relEntry, T_mkAddr p_offsetAddr, uint32_t p_isRela )
 {
-   /* Résolution puis relocalisation de l'adresse du symbole */
-   uint32_t* l_relocationAddr = ( T_mkAddr ) ( ( uint8_t* ) p_relEntry->rOffset + ( uint32_t ) p_offsetAddr  );
-   *l_relocationAddr = ( uint32_t ) ( ( int32_t ) ( ( uint8_t* ) *l_relocationAddr + ( uint32_t ) p_offsetAddr ) + ( int32_t ) p_relEntry->rAddend );
+   uint32_t l_base = ( uint32_t ) p_offsetAddr;
+   uint32_t* l_relocationAddr = ( T_mkAddr ) ( ( uint8_t* ) p_relEntry->rOffset + l_base );
+   
+   if ( p_isRela != 0 )
+   {
+      /* RELA : B + A */
+      *l_relocationAddr = ( uint32_t ) ( ( int32_t ) l_base + ( int32_t ) p_relEntry->rAddend );
+   }
+
+   else
+   {
+      /* REL : B + (*addr) */
+      *l_relocationAddr = ( uint32_t ) ( ( int32_t ) l_base + ( int32_t ) ( *l_relocationAddr ) );
+   }
 
    /* Retour */
    return;
@@ -58,11 +69,23 @@ static void mk_loader_elf_relocateRelative ( T_mkELF32RelAEntry* p_relEntry, T_m
  * @endinternal
  */
 
-static void mk_loader_elf_relocateAbs32 ( T_mkELF32SymbolTableEntry* p_symbolEntry, T_mkELF32RelAEntry* p_relEntry, T_mkAddr p_offsetAddr )
+static void mk_loader_elf_relocateAbs32 ( T_mkELF32SymbolTableEntry* p_symbolEntry, T_mkELF32RelAEntry* p_relEntry, T_mkAddr p_offsetAddr, uint32_t p_isRela )
 {
-   /* Résolution puis relocalisation de l'adresse du symbole */
-   uint32_t* l_relocationAddr = ( T_mkAddr ) ( ( uint8_t* ) p_relEntry->rOffset + ( uint32_t ) p_offsetAddr  );
-   *l_relocationAddr += ( uint32_t ) ( ( uint8_t* ) p_symbolEntry->stValue + ( uint32_t ) p_offsetAddr + p_relEntry->rAddend );
+   uint32_t l_base = ( uint32_t ) p_offsetAddr;
+   uint32_t l_sym  = ( uint32_t ) p_symbolEntry->stValue;
+   uint32_t* l_relocationAddr = ( T_mkAddr ) ( ( uint8_t* ) p_relEntry->rOffset + l_base );
+
+   if ( p_isRela != 0 )
+   {
+      /* RELA : S + B + A */
+      *l_relocationAddr = ( uint32_t ) ( ( int32_t ) l_sym + ( int32_t ) l_base + ( int32_t ) p_relEntry->rAddend );
+   }
+
+   else
+   {
+      /* REL : S + B + (*addr) */
+      *l_relocationAddr = ( uint32_t ) ( ( int32_t ) l_sym + ( int32_t ) l_base + ( int32_t ) ( *l_relocationAddr ) );
+   }
 
    /* Retour */
    return;
@@ -82,6 +105,7 @@ static T_mkCode mk_loader_elf_relocateGlobal ( T_mkELF32FileParser* p_elf32Parse
    /* Déclaration des variables de travail */
    uint8_t* l_strtab;
    uint32_t l_bindType = 0;
+   uint32_t l_base = ( uint32_t ) p_elf32Parser->baseAddr;
 
    /* Récupération de l'adresse de relocalisation */
    uint32_t* l_relocationAddr = ( T_mkAddr ) ( ( uint8_t* ) p_relEntry->rOffset + ( uint32_t ) p_elf32Parser->baseAddr  );
@@ -89,8 +113,7 @@ static T_mkCode mk_loader_elf_relocateGlobal ( T_mkELF32FileParser* p_elf32Parse
    /* Si le symbole peut être résolue sans ressource complémentaire */
    if ( p_symbolEntry->stShndx != K_MK_LOADER_ELF32_SHN_UNDEF )
    {
-      /* Résolution puis relocalisation de l'adresse du symbole */
-      *l_relocationAddr = ( uint32_t ) ( ( uint8_t* ) p_symbolEntry->stValue + ( uint32_t ) p_elf32Parser->baseAddr + p_relEntry->rAddend );
+      *l_relocationAddr = ( uint32_t ) ( ( int32_t ) ( uint32_t ) p_symbolEntry->stValue + ( int32_t ) l_base + ( int32_t ) p_relEntry->rAddend );
    }
 
    /* Sinon */
@@ -103,13 +126,23 @@ static T_mkCode mk_loader_elf_relocateGlobal ( T_mkELF32FileParser* p_elf32Parse
       if ( ( l_bindType == K_MK_LOADER_ELF32_STB_GLOBAL ) || ( l_bindType == K_MK_LOADER_ELF32_STB_WEAK ) )
       {
          /* Détermination de l'adresse de la section .strname */
-         l_strtab = ( uint8_t* ) p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_STRTAB ].dField.dAddr + ( uint32_t ) p_elf32Parser->baseAddr;
+         l_strtab = ( uint8_t* ) p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_STRTAB ].dField.dAddr + l_base;
 
          /* Résolution de l'adresse du symbole en utilisant la table des symboles du système ou une bibliothèque externe. */
          l_result = mk_loader_elf_resolveExternalSymbols ( p_elf32Parser, p_list, ( T_str8 ) &l_strtab [ p_symbolEntry->stName ], l_relocationAddr );
 
-         /* Relocalisation de l'adresse du symbole */
-         *l_relocationAddr = ( uint32_t ) ( ( int32_t ) *l_relocationAddr + p_relEntry->rAddend );
+         /* Si aucune erreur ne s'est produite */
+         if ( l_result == K_MK_OK )
+         {
+            /* Relocalisation de l'adresse du symbole */
+            *l_relocationAddr = ( uint32_t ) ( ( int32_t ) *l_relocationAddr + ( int32_t )  p_relEntry->rAddend );
+         }
+
+         /* Sinon */
+         else 
+         {
+            /* Ne rien faire */
+         }
       }
 
       /* Sinon */
@@ -130,7 +163,7 @@ static T_mkCode mk_loader_elf_relocateGlobal ( T_mkELF32FileParser* p_elf32Parse
  * @endinternal
  */
 
-static T_mkCode mk_loader_elf_relocateByType ( T_mkELF32FileParser* p_elf32Parser, T_mkExternalLibrariesList* p_list, T_mkELF32RelAEntry* p_relEntry )
+static T_mkCode mk_loader_elf_relocateByType ( T_mkELF32FileParser* p_elf32Parser, T_mkExternalLibrariesList* p_list, T_mkELF32RelAEntry* p_relEntry, uint32_t p_isRela )
 {
    /* Déclaration de la variable de retour */
    T_mkCode l_result = K_MK_OK;
@@ -153,14 +186,14 @@ static T_mkCode mk_loader_elf_relocateByType ( T_mkELF32FileParser* p_elf32Parse
    if ( l_relType == K_MK_LOADER_ELF32_R_ARM_RELATIVE )
    {
       /* Relocalisation du symbole */
-      mk_loader_elf_relocateRelative ( p_relEntry, p_elf32Parser->baseAddr );
+      mk_loader_elf_relocateRelative ( p_relEntry, p_elf32Parser->baseAddr, p_isRela );
    }
 
    /* Sinon si l'entrée est de type R_ARM_ABS32 */
    else if ( l_relType == K_MK_LOADER_ELF32_R_ARM_ABS32 )
    {
       /* Relocalisation du symbole */
-      mk_loader_elf_relocateAbs32 ( l_symbolEntry, p_relEntry, p_elf32Parser->baseAddr );
+      mk_loader_elf_relocateAbs32 ( l_symbolEntry, p_relEntry, p_elf32Parser->baseAddr, p_isRela );
    }
 
    /* Sinon si l'entrée est de type R_ARM_GLOB_DAT */
@@ -173,9 +206,6 @@ static T_mkCode mk_loader_elf_relocateByType ( T_mkELF32FileParser* p_elf32Parse
    /* Sinon (K_MK_LOADER_ELF32_R_ARM_JUMP_SLOT, K_MK_LOADER_ELF32_R_ARM_COPY ou autres ...)  */
    else
    {
-      /* L'opération K_MK_LOADER_ELF32_R_ARM_JUMP_SLOT n'est pas supportée par le système car celui-ci n'est pas équipé d'une MMU */
-      /* avec un espace d'adressage virtuel. */
-
       /* L'opération n'est pas supportée pas le système. */
       l_result = K_MK_ERROR_UNRESOLVED;
    }
@@ -196,7 +226,7 @@ T_mkCode mk_loader_elf_relocate ( T_mkELF32FileParser* p_elf32Parser, T_mkExtern
    T_mkCode l_result = K_MK_OK;
 
    /* Déclaration des variables de travail */
-   uint32_t  l_counter = 0, l_relTableSize = 0, l_entryNumber = 0, l_relTableEntrySize = 0;
+   uint32_t  l_counter = 0, l_relTableSize = 0, l_entryNumber = 0, l_relTableEntrySize = 0, l_isRela = 0;
    uint32_t* l_relTableAddr = K_MK_NULL;
 
    /* Déclaration d'une entrée de relocalisation */
@@ -235,16 +265,17 @@ T_mkCode mk_loader_elf_relocate ( T_mkELF32FileParser* p_elf32Parser, T_mkExtern
             {
                /* L'entrée ne possède pas d'addend */
                l_relEntry.rAddend = 0;
+               l_isRela = 0;
             }
 
             /* Sinon */
             else
             {
-               /* Ne rien faire */
+               l_isRela = 1;
             }
 
             /* Réalisation de la relocalisation du symbole */
-            l_result = mk_loader_elf_relocateByType ( p_elf32Parser, p_list, &l_relEntry );
+            l_result = mk_loader_elf_relocateByType ( p_elf32Parser, p_list, &l_relEntry, l_isRela );
          }
       }
 

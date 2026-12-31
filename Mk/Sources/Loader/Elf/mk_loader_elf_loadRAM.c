@@ -1,6 +1,6 @@
 /**
 *
-* @copyright Copyright (C) 2023 RENARD Mathieu. All rights reserved.
+* @copyright Copyright (C) 2023-2026 RENARD Mathieu. All rights reserved.
 *
 * This file is part of Mk.
 *
@@ -192,7 +192,7 @@ static T_mkCode mk_loader_elf_loadMemorySegments ( T_mkFile* p_file, T_mkELF32Fi
                   if ( l_entry.pFileSize != 0 )
                   {
                      /* Ecriture du segment en mémoire */
-                     mk_loader_elf_writeSegmentToMemory ( p_file, &l_entry, p_elf32Parser->baseAddr );
+                     l_result = mk_loader_elf_writeSegmentToMemory ( p_file, &l_entry, p_elf32Parser->baseAddr );
                   }
 
                   /* Sinon */

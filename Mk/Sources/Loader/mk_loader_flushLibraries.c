@@ -1,6 +1,6 @@
 /**
 *
-* @copyright Copyright (C) 2024 RENARD Mathieu. All rights reserved.
+* @copyright Copyright (C) 2024-2026 RENARD Mathieu. All rights reserved.
 *
 * This file is part of Mk.
 *
@@ -48,14 +48,20 @@ T_mkCode mk_loader_flushLibraries ( T_mkExternalLibrariesList* p_list )
    T_mkCode l_result = K_MK_OK;
 
    /* Déclaration d'un pointeur de bibliothèques */
-   T_mkExternalLibraryItem* l_item = p_list->first;
+   T_mkExternalLibraryItem* l_item = K_MK_NULL, *l_nextItem = K_MK_NULL;
 
    /* Si le paramètre est valide */
    if ( p_list != K_MK_NULL )
    {
+      /* Récupération de l'adresse de la première bibliothèque */
+      l_item = p_list->first;
+      
       /* Tant que la liste n'a pas été entièrement parcourue */
       while ( ( l_item != K_MK_NULL ) && ( l_result == K_MK_OK ) )
       {
+         /* Enregistrement de l'adresse de la prochaine bibliothèque */
+         l_nextItem = l_item->next;
+
          /* Si une page mémoire a été allouée */
          if ( l_item->baseAddr != K_MK_NULL )
          {
@@ -70,10 +76,10 @@ T_mkCode mk_loader_flushLibraries ( T_mkExternalLibrariesList* p_list )
          }
 
          /* Désallocation de la bibliothèque */
-         l_result = mk_pool_freeSafe ( g_mkExternalLibraryItemPool.pool, l_item );
+         l_result |= mk_pool_freeSafe ( g_mkExternalLibraryItemPool.pool, l_item );
 
          /* Passage à la prochaine bibliothèque */
-         l_item = l_item->next;
+         l_item = l_nextItem;
       }
 
       /* Si aucune erreur ne s'est produite */

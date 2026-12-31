@@ -1,6 +1,6 @@
 /**
 *
-* @copyright Copyright (C) 2024 RENARD Mathieu. All rights reserved.
+* @copyright Copyright (C) 2024-2026 RENARD Mathieu. All rights reserved.
 *
 * This file is part of Mk.
 *
@@ -360,7 +360,7 @@ static T_mkCode mk_loader_elf_resolveSymbolExternal ( T_mkELF32FileParser* p_elf
       if ( l_dynEntry->dTag == K_MK_LOADER_ELF32_DT_NEEDED )
       {
          /* Récupération du nom de la bibliothèque */
-         l_libraryName = ( T_str8 ) &l_strtab [ p_elf32Parser->dynTable.entry [ l_dynEntry->dTag ].dField.dVal ];
+         l_libraryName = ( T_str8 ) &l_strtab [ l_dynEntry->dField.dVal ];
 
          /* Test si la bibliothèque a déjà été chargée */
          l_result = mk_loader_searchLibrary ( p_list, &l_library, l_libraryName );
