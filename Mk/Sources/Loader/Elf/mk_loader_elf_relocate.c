@@ -69,35 +69,7 @@ static void mk_loader_elf_relocateRelative ( T_mkELF32RelAEntry* p_relEntry, T_m
  * @endinternal
  */
 
-static void mk_loader_elf_relocateAbs32 ( T_mkELF32SymbolTableEntry* p_symbolEntry, T_mkELF32RelAEntry* p_relEntry, T_mkAddr p_offsetAddr, uint32_t p_isRela )
-{
-   uint32_t l_base = ( uint32_t ) p_offsetAddr;
-   uint32_t l_sym  = ( uint32_t ) p_symbolEntry->stValue;
-   uint32_t* l_relocationAddr = ( T_mkAddr ) ( ( uint8_t* ) p_relEntry->rOffset + l_base );
-
-   if ( p_isRela != 0 )
-   {
-      /* RELA : S + B + A */
-      *l_relocationAddr = ( uint32_t ) ( ( int32_t ) l_sym + ( int32_t ) l_base + ( int32_t ) p_relEntry->rAddend );
-   }
-
-   else
-   {
-      /* REL : S + B + (*addr) */
-      *l_relocationAddr = ( uint32_t ) ( ( int32_t ) l_sym + ( int32_t ) l_base + ( int32_t ) ( *l_relocationAddr ) );
-   }
-
-   /* Retour */
-   return;
-}
-
-/**
- * @internal
- * @brief
- * @endinternal
- */
-
-static T_mkCode mk_loader_elf_relocateGlobal ( T_mkELF32FileParser* p_elf32Parser, T_mkExternalLibrariesList* p_list, T_mkELF32SymbolTableEntry* p_symbolEntry, T_mkELF32RelAEntry* p_relEntry )
+static T_mkCode mk_loader_elf_relocateSymbol ( T_mkELF32FileParser* p_elf32Parser, T_mkExternalLibrariesList* p_list, T_mkELF32SymbolTableEntry* p_symbolEntry, T_mkELF32RelAEntry* p_relEntry )
 {
    /* Déclaration de la variable de retour */
    T_mkCode l_result = K_MK_OK;
@@ -192,15 +164,28 @@ static T_mkCode mk_loader_elf_relocateByType ( T_mkELF32FileParser* p_elf32Parse
    /* Sinon si l'entrée est de type R_ARM_ABS32 */
    else if ( l_relType == K_MK_LOADER_ELF32_R_ARM_ABS32 )
    {
-      /* Relocalisation du symbole */
-      mk_loader_elf_relocateAbs32 ( l_symbolEntry, p_relEntry, p_elf32Parser->baseAddr, p_isRela );
+      /* En REL, l'addend est à l'emplacement à corriger. Il faut le lire avant de l'écraser */
+      if ( p_isRela == 0 )
+      {
+         p_relEntry->rAddend = *( int32_t* ) ( T_mkAddr ) ( ( uint8_t* ) p_relEntry->rOffset + ( uint32_t ) p_elf32Parser->baseAddr );
+      }
+
+      /* Sinon */
+      else
+      {
+         /* Ne rien faire */
+      }
+
+      /* Relocalisation du symbole : S + A */
+      /* Si le symbole n'est pas connu, on détermine sa valeur*/
+      l_result = mk_loader_elf_relocateSymbol ( p_elf32Parser, p_list, l_symbolEntry, p_relEntry );
    }
 
    /* Sinon si l'entrée est de type R_ARM_GLOB_DAT */
    else if ( l_relType == K_MK_LOADER_ELF32_R_ARM_GLOB_DAT )
    {
       /* Relocalisation du symbole */
-      l_result = mk_loader_elf_relocateGlobal ( p_elf32Parser, p_list, l_symbolEntry, p_relEntry );
+      l_result = mk_loader_elf_relocateSymbol ( p_elf32Parser, p_list, l_symbolEntry, p_relEntry );
    }
 
    /* Sinon (K_MK_LOADER_ELF32_R_ARM_JUMP_SLOT, K_MK_LOADER_ELF32_R_ARM_COPY ou autres ...)  */
