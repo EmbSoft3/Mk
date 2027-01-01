@@ -1,6 +1,6 @@
 /**
 *
-* @copyright Copyright (C) 2024-2026 RENARD Mathieu. All rights reserved.
+* @copyright Copyright (C) 2024-2027 RENARD Mathieu. All rights reserved.
 *
 * This file is part of Mk.
 *
@@ -261,7 +261,7 @@ T_mkCode mk_loader_elf_relocate ( T_mkELF32FileParser* p_elf32Parser, T_mkExtern
                   ( uint32_t ) p_elf32Parser->baseAddr + ( uint32_t ) ( l_counter * l_relTableEntrySize ) ), l_relTableEntrySize );
 
             /* Si l'entrée est de type DT_REL */
-            if ( l_relTableEntrySize == K_MK_LOADER_ELF32_RELOCATION_ENTRY_SIZE )
+            if ( l_relTableEntrySize == K_MK_LOADER_ELF32_REL_ENTRY_SIZE )
             {
                /* L'entrée ne possède pas d'addend */
                l_relEntry.rAddend = 0;

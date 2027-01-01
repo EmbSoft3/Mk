@@ -1,6 +1,6 @@
 /**
 *
-* @copyright Copyright (C) 2023-2026 RENARD Mathieu. All rights reserved.
+* @copyright Copyright (C) 2023-2027 RENARD Mathieu. All rights reserved.
 *
 * This file is part of Mk.
 *
@@ -326,20 +326,48 @@ static T_mkCode mk_loader_elf_relocateSymbols ( T_mkELF32FileParser* p_elf32Pars
    /* Si l'entrée contenant la table des symboles est présentes dans le fichier */
    if ( ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_SYMTAB ].dTag != 0 ) && p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_STRTAB ].dTag != 0 )
    {
-      /* Si une table de relocalisation de type RELA est disponible */
-      if ( ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_RELA ].dTag != 0 ) && ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_RELASZ ].dTag != 0 ) &&
-           ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_RELAENT ].dTag != 0 ) && ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_HASH ].dTag != 0 ) )
+      /* Si une table de relocalisation de type RELA est présente */
+      if ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_RELA ].dTag != 0 )
       {
-         /* Réalisation des relocalisations avec addend */
-         l_result = mk_loader_elf_relocate ( p_elf32Parser, p_list, K_MK_LOADER_ELF32_DT_RELA );
+         /* Si la table est correctement décrite */
+         if ( ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_RELASZ ].dTag != 0 ) &&
+              ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_RELAENT ].dField.dVal == K_MK_LOADER_ELF32_RELA_ENTRY_SIZE ) )
+         {
+            /* Réalisation des relocalisations avec addend */
+            l_result = mk_loader_elf_relocate ( p_elf32Parser, p_list, K_MK_LOADER_ELF32_DT_RELA );
+         }
+
+         /* Sinon */
+         else
+         {
+            /* Actualisation de la variable de retour */
+            l_result = K_MK_ERROR_CORRUPTED;
+         }
       }
 
-      /* Sinon si une table de relocalisation de type REL est disponible */
-      else if ( ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_REL ].dTag != 0 ) && ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_RELSZ ].dTag != 0 ) &&
-           ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_RELENT ].dTag != 0 ) && ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_HASH ].dTag != 0 ) )
+      /* Sinon */
+      else
       {
-         /* Réalisation des relocalisations sans addend */
-         l_result = mk_loader_elf_relocate ( p_elf32Parser, p_list, K_MK_LOADER_ELF32_DT_REL );
+         /* Ne rien faire */
+      }
+
+      /* Si une table de relocalisation de type REL est présente */
+      if ( ( l_result == K_MK_OK ) && ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_REL ].dTag != 0 ) )
+      {
+         /* Si la table est correctement décrite */
+         if ( ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_RELSZ ].dTag != 0 ) &&
+              ( p_elf32Parser->dynTable.entry[ K_MK_LOADER_ELF32_DT_RELENT ].dField.dVal == K_MK_LOADER_ELF32_REL_ENTRY_SIZE ) )
+         {
+            /* Réalisation des relocalisations sans addend */
+            l_result = mk_loader_elf_relocate ( p_elf32Parser, p_list, K_MK_LOADER_ELF32_DT_REL );
+         }
+
+         /* Sinon */
+         else
+         {
+            /* Actualisation de la variable de retour */
+            l_result = K_MK_ERROR_CORRUPTED;
+         }
       }
 
       /* Sinon */

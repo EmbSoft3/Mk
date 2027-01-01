@@ -1,6 +1,6 @@
 /**
 *
-* @copyright Copyright (C) 2023 RENARD Mathieu. All rights reserved.
+* @copyright Copyright (C) 2023-2027 RENARD Mathieu. All rights reserved.
 *
 * This file is part of Mk.
 *
@@ -73,11 +73,18 @@
 #define K_MK_LOADER_ELF32_SYMBOLTABLE_ENTRY_SIZE 16
 
 /**
- * @def K_MK_LOADER_ELF32_RELOCATION_ENTRY_SIZE
- * @brief Définition de la taille d'une entrée de relocalisation [en octets].
+ * @def K_MK_LOADER_ELF32_REL_ENTRY_SIZE
+ * @brief Définition de la taille d'une entrée de relocalisation de type REL [en octets].
  */
 
-#define K_MK_LOADER_ELF32_RELOCATION_ENTRY_SIZE 8
+#define K_MK_LOADER_ELF32_REL_ENTRY_SIZE 8
+
+/**
+ * @def K_MK_LOADER_ELF32_RELA_ENTRY_SIZE
+ * @brief Définition de la taille d'une entrée de relocalisation de type RELA [en octets].
+ */
+
+#define K_MK_LOADER_ELF32_RELA_ENTRY_SIZE 12
 
 /**
  *
